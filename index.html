@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nuestra Galaxia Infinita</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background-color: #020208;
+            overflow: hidden;
+            font-family: 'Helvetica Neue', Arial, sans-serif;
+            height: 100vh;
+            width: 100vw;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            perspective: 1000px;
+        }
+
+        /* Fondo de Nebulosa Cósmica profunda */
+        .nebula-bg {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: 
+                radial-gradient(circle at 30% 40%, rgba(75, 0, 130, 0.25) 0%, transparent 50%),
+                radial-gradient(circle at 70% 60%, rgba(255, 20, 147, 0.2) 0%, transparent 50%),
+                radial-gradient(circle at 50% 50%, rgba(0, 0, 50, 0.4) 0%, transparent 70%);
+            filter: blur(60px);
+            z-index: 1;
+        }
+
+        canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 2;
+        }
+
+        /* Contenedor de fotos y textos sobre la galaxia */
+        .space-content {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            z-index: 3;
+            pointer-events: none;
+        }
+
+        .cosmic-text {
+            position: absolute;
+            color: #ffffff;
+            font-family: 'Arial Black', Gadget, sans-serif;
+            font-size: 1.2rem;
+            font-weight: bold;
+            letter-spacing: 2px;
+            text-shadow: 0 0 10px rgba(255, 255, 255, 0.8), 0 0 20px rgba(255, 105, 180, 0.8);
+            animation: cosmicFloat var(--duration) ease-in-out infinite alternate;
+            text-align: center;
+            will-change: transform;
+        }
+
+        .cosmic-card {
+            position: absolute;
+            width: 85px;
+            height: 85px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 2px solid rgba(255, 255, 255, 0.6);
+            border-radius: 12px;
+            padding: 4px;
+            box-shadow: 0 0 25px rgba(255, 20, 147, 0.5), inset 0 0 10px rgba(255, 255, 255, 0.2);
+            animation: cosmicFloat var(--duration) ease-in-out infinite alternate;
+            will-change: transform;
+        }
+
+        .cosmic-card img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            border-radius: 8px;
+        }
+
+        @keyframes cosmicFloat {
+            0% { transform: translateY(0px) rotate(0deg) scale(1); }
+            50% { transform: translateY(-15px) rotate(2deg) scale(1.03); }
+            100% { transform: translateY(-30px) rotate(-2deg) scale(1); }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="nebula-bg"></div>
+    <canvas id="galaxyCanvas"></canvas>
+    <div class="space-content" id="cosmicElements"></div>
+
+    <script>
+        const canvas = document.getElementById('galaxyCanvas');
+        const ctx = canvas.getContext('2d');
+
+        function resize() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resize);
+        resize();
+
+        // Configuración de la Galaxia de Partículas Espiral
+        const stars = [];
+        const numStars = 1500; 
+        const numArms = 3;     
+
+        class Star {
+            constructor() {
+                this.reset();
+                this.angle = Math.random() * Math.PI * 2;
+                this.arm = Math.floor(Math.random() * numArms);
+                this.distance = Math.pow(Math.random(), 2.5) * (Math.max(canvas.width, canvas.height) * 0.5);
+            }
+
+            reset() {
+                this.distance = Math.pow(Math.random(), 2.5) * (Math.max(canvas.width, canvas.height) * 0.5);
+                this.arm = Math.floor(Math.random() * numArms);
+                this.angle = (this.arm / numArms) * Math.PI * 2 + this.distance * 0.005;
+                this.size = Math.random() * 2.2 + 0.4;
+                this.speed = (Math.random() * 0.002 + 0.001) * (100 / (this.distance + 20)); 
+                this.alpha = Math.random() * 0.8 + 0.2;
+                
+                const colors = ['#ffffff', '#ffb6c1', '#ff69b4', '#da70d6', '#8a2be2', '#00ffff'];
+                this.color = colors[Math.floor(Math.random() * colors.length)];
+            }
+
+            update() {
+                this.angle += this.speed;
+                this.x = canvas.width / 2 + Math.cos(this.angle) * this.distance + (Math.random() - 0.5) * 10;
+                this.y = canvas.height / 2 + Math.sin(this.angle) * this.distance + (Math.random() - 0.5) * 10;
+
+                if (this.x < 0 || this.x > canvas.width || this.y < 0 || this.y > canvas.height) {
+                    this.reset();
+                }
+            }
+
+            draw() {
+                ctx.save();
+                ctx.globalAlpha = this.alpha;
+                ctx.shadowBlur = this.size * 4;
+                ctx.shadowColor = this.color;
+                ctx.fillStyle = this.color;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+        }
+
+        for (let i = 0; i < numStars; i++) {
+            stars.push(new Star());
+        }
+
+        function animateGalaxy() {
+            ctx.fillStyle = 'rgba(2, 2, 8, 0.12)'; 
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            const gradient = ctx.createRadialGradient(canvas.width/2, canvas.height/2, 0, canvas.width/2, canvas.height/2, 60);
+            gradient.addColorStop(0, 'rgba(255, 255, 255, 1)');
+            gradient.addColorStop(0.3, 'rgba(255, 105, 180, 0.5)');
+            gradient.addColorStop(1, 'rgba(2, 2, 8, 0)');
+            ctx.fillStyle = gradient;
+            ctx.beginPath();
+            ctx.arc(canvas.width/2, canvas.height/2, 60, 0, Math.PI * 2);
+            ctx.fill();
+
+            stars.forEach(star => {
+                star.update();
+                star.draw();
+            });
+
+            requestAnimationFrame(animateGalaxy);
+        }
+        animateGalaxy();
+
+        // --- LISTA DE TEXTOS Y FOTOS SIMPLIFICADA ---
+        const texts = ['TE AMO', 'AMOR DE MI VIDA', 'ERES MI TODO', 'ME ENCANTAS', 'MI DESTINO', 'NUESTRO ESPACIO', '❤️'];
+        
+       // Corregido para leer la doble extensión de tus archivos cargados
+        const images = [
+            '1.jpg.jpg', '2.jpg.jpg', '3.jpg.jpg', '4.jpg.jpg', '5.jpg.jpg', '6.jpg.jpg', '7.jpg.jpg', '8.jpg.jpg', '9.jpg.jpg'
+        ];
+        const container = document.getElementById('cosmicElements');
+
+        function distributeElements() {
+            container.innerHTML = '';
+            const isMobile = window.innerWidth < 768;
+            
+            const radiusX = window.innerWidth * (isMobile ? 0.35 : 0.38);
+            const radiusY = window.innerHeight * (isMobile ? 0.35 : 0.38);
+            const centerX = window.innerWidth / 2;
+            const centerY = window.innerHeight / 2;
+
+            const items = [
+                ...texts.map(t => ({ type: 'text', content: t })),
+                ...images.map(img => ({ type: 'img', content: img }))
+            ].sort(() => Math.random() - 0.5);
+
+            items.forEach((item, index) => {
+                const angle = (index / items.length) * Math.PI * 2;
+                
+                const x = centerX + Math.cos(angle) * radiusX + (Math.random() - 0.5) * 40;
+                const y = centerY + Math.sin(angle) * radiusY + (Math.random() - 0.5) * 40;
+
+                if (item.type === 'text') {
+                    const span = document.createElement('span');
+                    span.className = 'cosmic-text';
+                    span.innerText = item.content;
+                    span.style.left = `${x - 60}px`;
+                    span.style.top = `${y - 12}px`;
+                    span.style.setProperty('--duration', `${Math.random() * 3 + 3}s`);
+                    container.appendChild(span);
+                } else {
+                    const card = document.createElement('div');
+                    card.className = 'cosmic-card';
+                    card.style.left = `${x - 42}px`;
+                    card.style.top = `${y - 42}px`;
+                    card.style.setProperty('--duration', `${Math.random() * 3 + 3.5}s`);
+                    
+                    const img = document.createElement('img');
+                    img.src = item.content;
+                    
+                    card.appendChild(img);
+                    container.appendChild(card);
+                }
+            });
+        }
+
+        distributeElements();
+        window.addEventListener('resize', distributeElements);
+    </script>
+</body>
+</html>
